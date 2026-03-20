@@ -1,43 +1,28 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { getExercises } from '../services/api';
 
 const Training: React.FC = () => {
   const [selectedDifficulty, setSelectedDifficulty] = useState('all');
+  const [exercises, setExercises] = useState<any[]>([]);
+  const [error, setError] = useState<string | null>(null);
 
-  // Mock exercises data
-  const mockExercises = [
-    {
-      id: 1,
-      title: 'Mate in 2',
-      difficulty: 'medium',
-      type: 'tactics',
-      description: 'Find the checkmate in 2 moves'
-    },
-    {
-      id: 2,
-      title: 'Pin the Knight',
-      difficulty: 'easy',
-      type: 'tactics',
-      description: 'Use a pin to win material'
-    },
-    {
-      id: 3,
-      title: 'Endgame Technique',
-      difficulty: 'hard',
-      type: 'endgame',
-      description: 'Convert a winning endgame'
-    },
-    {
-      id: 4,
-      title: 'Opening Principles',
-      difficulty: 'easy',
-      type: 'strategy',
-      description: 'Develop pieces and control center'
-    }
-  ];
+  useEffect(() => {
+    const loadExercises = async () => {
+      try {
+        const res = await getExercises();
+        setExercises(res.data);
+      } catch (err: any) {
+        console.error(err);
+        setError(err.response?.data?.detail || 'Unable to load exercises');
+      }
+    };
+
+    loadExercises();
+  }, []);
 
   const filteredExercises = selectedDifficulty === 'all'
-    ? mockExercises
-    : mockExercises.filter(ex => ex.difficulty === selectedDifficulty);
+    ? exercises
+    : exercises.filter(ex => ex.difficulty === selectedDifficulty);
 
   const getDifficultyClass = (difficulty: string) => {
     switch (difficulty) {
@@ -51,6 +36,8 @@ const Training: React.FC = () => {
   return (
     <div>
       <h2>Training Exercises</h2>
+
+      {error && <div className="card" style={{ borderColor: 'red' }}>{error}</div>}
 
       <div className="card" style={{ marginBottom: '2rem' }}>
         <h3>Filter Exercises</h3>
@@ -73,13 +60,12 @@ const Training: React.FC = () => {
         {filteredExercises.map(exercise => (
           <div key={exercise.id} className="exercise-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h4>{exercise.title}</h4>
+              <h4>{exercise.exercise_type || 'Exercise'} #{exercise.id}</h4>
               <span className={`exercise-difficulty ${getDifficultyClass(exercise.difficulty)}`}>
                 {exercise.difficulty}
               </span>
             </div>
-            <p><strong>Type:</strong> {exercise.type}</p>
-            <p>{exercise.description}</p>
+            <p><strong>Description:</strong> {exercise.explanation || 'No description'}</p>
             <button className="btn">Start Exercise</button>
           </div>
         ))}
@@ -89,16 +75,16 @@ const Training: React.FC = () => {
         <h3>Your Progress</h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '1rem' }}>
           <div>
-            <strong>Exercises Completed:</strong> 23
+            <strong>Exercises Loaded:</strong> {exercises.length}
           </div>
           <div>
-            <strong>Success Rate:</strong> 78%
+            <strong>Success Rate:</strong> 0% (mock)
           </div>
           <div>
-            <strong>Current Streak:</strong> 5
+            <strong>Current Streak:</strong> 0 (mock)
           </div>
           <div>
-            <strong>Best Score:</strong> 95%
+            <strong>Best Score:</strong> 0% (mock)
           </div>
         </div>
       </div>

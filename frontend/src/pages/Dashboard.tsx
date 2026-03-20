@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { getGames, getInsights, getExercises } from '../services/api';
 
 const Dashboard: React.FC = () => {
   const [stats, setStats] = useState({
@@ -7,17 +9,49 @@ const Dashboard: React.FC = () => {
     currentElo: 1200,
     exercisesCompleted: 0
   });
+  const [insights, setInsights] = useState<string[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    // TODO: Fetch user stats from API
-    // For now, using mock data
-    setStats({
-      totalGames: 15,
-      gamesAnalyzed: 8,
-      currentElo: 1450,
-      exercisesCompleted: 23
-    });
+    const loadDashboard = async () => {
+      try {
+        const [gamesRes, insightsRes, exercisesRes] = await Promise.all([
+          getGames(),
+          getInsights(),
+          getExercises()
+        ]);
+
+        const gamesData = gamesRes.data;
+        const insightsData = insightsRes.data;
+        const exercisesData = exercisesRes.data;
+
+        const analyzedGames = gamesData.filter((g: any) => g.analysis_status === 'completed');
+
+        setStats({
+          totalGames: gamesData.length,
+          gamesAnalyzed: analyzedGames.length,
+          currentElo: 1450, // in future, fetch real rating from /auth/me
+          exercisesCompleted: exercisesData.filter((e: any) => e.times_solved >= 1).length
+        });
+
+        setInsights(insightsData.map((item: any) => item.description));
+        setError(null);
+      } catch (err: any) {
+        console.error(err);
+        setError(err.response?.data?.detail || 'Could not load dashboard metrics');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadDashboard();
   }, []);
+
+  if (loading) {
+    return <div className="dashboard">Loading dashboard...</div>;
+  }
 
   return (
     <div className="dashboard">
@@ -25,10 +59,12 @@ const Dashboard: React.FC = () => {
         <h3>Welcome to Chess Trainer AI</h3>
         <p>Your personal chess improvement platform powered by AI and deep analysis.</p>
         <div style={{ marginTop: '1rem' }}>
-          <button className="btn">Upload New Game</button>
-          <button className="btn btn-secondary" style={{ marginLeft: '1rem' }}>Start Training</button>
+          <button className="btn" onClick={() => navigate('/analysis')}>Upload New Game</button>
+          <button className="btn btn-secondary" style={{ marginLeft: '1rem' }} onClick={() => navigate('/training')}>Start Training</button>
         </div>
       </div>
+
+      {error && <div className="card" style={{ borderColor: 'red' }}>{error}</div>}
 
       <div className="card">
         <h3>Your Statistics</h3>
@@ -59,8 +95,13 @@ const Dashboard: React.FC = () => {
 
       <div className="card">
         <h3>AI Insights</h3>
-        <p>Your biggest improvement area is tactical awareness. Focus on calculating variations more deeply.</p>
-        <p>You're strong in endgames but could work on opening principles.</p>
+        {insights.length > 0 ? (
+          insights.slice(0, 3).map((insight, idx) => (
+            <p key={idx}>{insight}</p>
+          ))
+        ) : (
+          <p>No AI insights yet. Run analysis on a game to get personalized hints.</p>
+        )}
       </div>
     </div>
   );

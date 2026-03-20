@@ -1,22 +1,27 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { login, setAuthToken } from '../services/api';
 
 const Login: React.FC = () => {
-  const [formData, setFormData] = useState({
-    username: '',
-    password: ''
-  });
+  const [formData, setFormData] = useState({ username: '', password: '' });
+  const [error, setError] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: Implement login logic
-    console.log('Login attempt:', formData);
+    try {
+      const response = await login(formData.username, formData.password);
+      const { access_token } = response.data;
+      setAuthToken(access_token);
+      setError(null);
+      navigate('/');
+    } catch (err: any) {
+      setError(err.response?.data?.detail || 'Login failed');
+    }
   };
 
   return (
@@ -47,6 +52,8 @@ const Login: React.FC = () => {
               required
             />
           </div>
+
+          {error && <p className="error-text">{error}</p>}
 
           <button type="submit" className="btn" style={{ width: '100%' }}>
             Login
